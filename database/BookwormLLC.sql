@@ -97,7 +97,7 @@ CREATE TABLE `Customer` (
 INSERT INTO `Customer` (`CID`, `fname`, `lname`, `city`, `zip`, `phone`) VALUES
 ('C00', 'Unregistered', 'Customer', 'Houston', 77070, '0000000000'),
 ('C01', 'John', 'Doe', 'Dallas', 77665, '2813796666'),
-('C02', 'Sally ', 'Hill', 'Houston', 77555, '8325122228');
+('C02', 'Sally', 'Hill', 'Houston', 77555, '8325122228');
 
 -- --------------------------------------------------------
 
@@ -132,7 +132,7 @@ INSERT INTO `Employee` (`EID`, `fname`, `lname`, `type`, `salary`, `phone`, `BID
 --
 
 CREATE TABLE `Transactions` (
-  `TID` char(3) NOT NULL,
+  `TID` varchar(10) NOT NULL,
   `ISBN` char(10) NOT NULL,
   `CID` char(3) NOT NULL,
   `EID` char(3) NOT NULL,
