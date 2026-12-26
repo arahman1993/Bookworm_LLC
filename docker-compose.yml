@@ -1,0 +1,38 @@
+services:
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-BookwormLLC}
+      MARIADB_USER: ${DB_USER:-bookworm}
+      MARIADB_PASSWORD: ${DB_PASS:-bookworm_dev_pass}
+      MARIADB_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_dev_pass}
+    volumes:
+      - ./database/BookwormLLC.sql:/docker-entrypoint-initdb.d/01-BookwormLLC.sql:ro
+      - bookworm_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:80"
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-BookwormLLC}
+      DB_USER: ${DB_USER:-bookworm}
+      DB_PASS: ${DB_PASS:-bookworm_dev_pass}
+    volumes:
+      - ./src:/var/www/html/src:ro
+      - ./public:/var/www/html/public:ro
+
+volumes:
+  bookworm_db_data:
