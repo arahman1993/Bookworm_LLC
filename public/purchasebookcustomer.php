@@ -18,36 +18,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['isbn'])) {
     } else {
         $isbn = trim((string) ($_POST['isbn'] ?? ''));
 
-        try {
-            $conn->begin_transaction();
-
-            $update = $conn->prepare("UPDATE Book SET count = count - 1 WHERE ISBN = ? AND count > 0");
-            $update->bind_param('s', $isbn);
-            $update->execute();
-            $affected = $update->affected_rows;
-            $update->close();
-
-            if ($affected === 1) {
-                $tid = next_transaction_id($conn);
-                $cid = $user['id'];
-                $eid = 'E00'; // Online User sentinel employee
-                $today = date('Y-m-d');
-
-                $insert = $conn->prepare(
-                    "INSERT INTO Transactions (TID, ISBN, CID, EID, `date`) VALUES (?, ?, ?, ?, ?)"
-                );
-                $insert->bind_param('sssss', $tid, $isbn, $cid, $eid, $today);
-                $insert->execute();
-                $insert->close();
-
-                $conn->commit();
-                $message = "Purchase successful! Confirmation #{$tid} for ISBN {$isbn}.";
-            } else {
-                $conn->rollback();
-                $error = "Sorry, book {$isbn} is currently out of stock.";
-            }
-        } catch (mysqli_sql_exception $ex) {
-            $conn->rollback();
+        $result = record_book_purchase($conn, $isbn, $user['id'], 'E00');
+        if ($result['ok']) {
+            $message = "Purchase successful! Confirmation #{$result['tid']} for ISBN {$isbn}.";
+        } elseif (($result['reason'] ?? '') === 'out_of_stock') {
+            $error = "Sorry, book {$isbn} is currently out of stock.";
+        } else {
             $error = 'Could not complete your purchase. Please try again.';
         }
     }

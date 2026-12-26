@@ -24,11 +24,12 @@ $hasSearched = isset($_GET['search']);
 
 $results = [];
 if ($hasSearched) {
-    $pattern = '%' . $search . '%';
+    $escapedSearch = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+    $pattern = '%' . $escapedSearch . '%';
     // $column is strictly allowlisted above against $allowedColumns keys
     $sql = "SELECT ISBN, title, Author, Publisher, Edition, genre, price, count
             FROM Book
-            WHERE `{$column}` LIKE ?
+            WHERE `{$column}` LIKE ? ESCAPE '\\\\'
             ORDER BY title ASC";
     $stmt = $conn->prepare($sql);
     $stmt->bind_param('s', $pattern);

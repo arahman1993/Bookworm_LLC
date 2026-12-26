@@ -28,35 +28,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['isbn'])) {
         }
         $selectedCustomer = $cid;
 
-        try {
-            $conn->begin_transaction();
-
-            $update = $conn->prepare("UPDATE Book SET count = count - 1 WHERE ISBN = ? AND count > 0");
-            $update->bind_param('s', $isbn);
-            $update->execute();
-            $affected = $update->affected_rows;
-            $update->close();
-
-            if ($affected === 1) {
-                $tid = next_transaction_id($conn);
-                $eid = $user['id'];
-                $today = date('Y-m-d');
-
-                $insert = $conn->prepare(
-                    "INSERT INTO Transactions (TID, ISBN, CID, EID, `date`) VALUES (?, ?, ?, ?, ?)"
-                );
-                $insert->bind_param('sssss', $tid, $isbn, $cid, $eid, $today);
-                $insert->execute();
-                $insert->close();
-
-                $conn->commit();
-                $message = "Purchase recorded (Transaction {$tid}) for ISBN {$isbn}.";
-            } else {
-                $conn->rollback();
-                $error = "Unable to complete purchase: book {$isbn} is out of stock or not found.";
-            }
-        } catch (mysqli_sql_exception $ex) {
-            $conn->rollback();
+        $result = record_book_purchase($conn, $isbn, $cid, $user['id']);
+        if ($result['ok']) {
+            $message = "Purchase recorded (Transaction {$result['tid']}) for ISBN {$isbn}.";
+        } elseif (($result['reason'] ?? '') === 'out_of_stock') {
+            $error = "Unable to complete purchase: book {$isbn} is out of stock or not found.";
+        } else {
             $error = 'Could not record transaction. Please try again.';
         }
     }

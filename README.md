@@ -207,6 +207,7 @@ Compared to the original 2020 classroom submission, this showcase version resolv
 
 ### Scope Notes
 - To stay faithful to the original 5-table DBMS schema, authentication uses first/last name lookup against `Employee` and `Customer` rather than adding password hash columns. A production deployment would add email/password authentication with `password_hash()`.
+- `Transactions` does not store a unit-price snapshot at sale time, so monthly audit revenue totals reflect current `Book.price` values.
 - `Branch` and `Customer` creation/editing remain schema-level (seeded via SQL) rather than full admin CRUD pages.
 
 ---

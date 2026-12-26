@@ -58,11 +58,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Please enter a valid whole number (0 or greater) for stock count.';
         } else {
             $count = (int) $countRaw;
-            $stmt = $conn->prepare("UPDATE Book SET count = ? WHERE ISBN = ?");
-            $stmt->bind_param('is', $count, $isbn);
-            $stmt->execute();
-            $stmt->close();
-            $message = "Updated stock count for ISBN {$isbn} to {$count}.";
+            $lookup = $conn->prepare("SELECT count FROM Book WHERE ISBN = ? LIMIT 1");
+            $lookup->bind_param('s', $isbn);
+            $lookup->execute();
+            $existing = $lookup->get_result()->fetch_assoc();
+            $lookup->close();
+
+            if ($existing === null) {
+                $error = "Book with ISBN {$isbn} was not found.";
+            } elseif ((int) $existing['count'] === $count) {
+                $message = "Stock count for ISBN {$isbn} is already {$count}.";
+            } else {
+                $stmt = $conn->prepare("UPDATE Book SET count = ? WHERE ISBN = ?");
+                $stmt->bind_param('is', $count, $isbn);
+                $stmt->execute();
+                $stmt->close();
+                $message = "Updated stock count for ISBN {$isbn} to {$count}.";
+            }
         }
     }
 }
